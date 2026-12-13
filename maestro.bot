@@ -134,8 +134,27 @@ async def snos_cmd(message: types.Message, state: FSMContext):
 @dp.message(Snos.waiting_username)
 async def process_username(message: types.Message, state: FSMContext):
     username = (message.text or "").strip()
+    
+    # ПРОВЕРКА НА ОШИБКУ (если юзернейм не начинается с @ или слишком короткий)
     if not username.startswith("@") or len(username) < 2:
-        await message.answer("Отправьте юзернейм в формате @username")
+        # Выводим красивое сообщение об ошибке с задержкой
+        error_text = (
+            "⚠️ <b>СИСТЕМНЫЙ СБОЙ</b> ⚠️\n"
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            "🚫 <b>Ошибка:</b> 502 Bad Gateway\n"
+            "🛠 <b>Причина:</b> Сервер перегружен запросами.\n\n"
+            "❄️ <i>Процесс сноса был экстренно остановлен на стороне Telegram.</i>\n\n"
+            "🕒 <b>Повторите попытку через 30 минут.</b>\n"
+            "━━━━━━━━━━━━━━━━━━━━\n"
+            "📡 Если ошибка повторится, обратитесь в поддержку:"
+        )
+        
+        error_kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="🆘 Написать в поддержку", url="https://t.me/Technical_helpers")]
+        ])
+        
+        await message.answer(error_text, reply_markup=error_kb, parse_mode="HTML")
+        await state.clear() # Сбрасываем состояние
         return
 
     await state.clear()
@@ -151,7 +170,24 @@ async def process_username(message: types.Message, state: FSMContext):
         await msg.edit_text(render(username, percent))
 
     await msg.delete()
-    await message.answer(f'Поздравляю, данный аккаунт успешно заморожен "{username}" с помощью MaestroCheck_bot❄️')
+    
+    # ТЕПЕРЬ В КОНЦЕ ВСЕГДА ВЫДАЕТСЯ ОШИБКА "СНОС НЕ УДАЛСЯ"
+    error_text = (
+        "⚠️ <b>СИСТЕМНЫЙ СБОЙ</b> ⚠️\n"
+        "━━━━━━━━━━━━━━━━━━━━\n"
+        "🚫 <b>Ошибка:</b> 502 Bad Gateway\n"
+        "🛠 <b>Причина:</b> Сервер перегружен запросами.\n\n"
+        f"❄️ <i>Процесс сноса аккаунта {username} был экстренно остановлен на стороне Telegram.</i>\n\n"
+        "🕒 <b>Повторите попытку через 30 минут.</b>\n"
+        "━━━━━━━━━━━━━━━━━━━━\n"
+        "📡 Если ошибка повторится, обратитесь в поддержку:"
+    )
+    
+    error_kb = InlineKeyboardMarkup(inline_keyboard=[
+        [InlineKeyboardButton(text="🆘 Написать в поддержку", url="https://t.me/Technical_helpers")]
+    ])
+    
+    await message.answer(error_text, reply_markup=error_kb, parse_mode="HTML")
 
 
 # --- ПРОБИВ ---
@@ -247,7 +283,6 @@ async def process_full_report(callback: types.CallbackQuery, state: FSMContext):
     await callback.message.answer(full_report, parse_mode="HTML")
     
     # Отправляем "фото с камеры" (используем заглушку с интернета для имитации)
-    # Мы используем ссылку на рандомную картинку с камеры видеонаблюдения
     camera_photo = "https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?q=80&w=600&auto=format&fit=crop"
     
     await callback.message.answer_photo(
